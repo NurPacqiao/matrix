@@ -1,7 +1,6 @@
 import type { TodayState } from "../../hooks/useToday";
 import { formatDayLong } from "../../lib/dates";
 import { MAX_TASKS_PER_DAY, PRIORITY_DIRECTION } from "../../lib/plan";
-import { computeStreak } from "../../lib/streak";
 import { changeAmount, toggleTask } from "../../lib/tasks";
 import ClassesToday from "./ClassesToday";
 import CustomTasks from "./CustomTasks";
@@ -10,7 +9,7 @@ import SaveIndicator from "./SaveIndicator";
 import StreakCard from "./StreakCard";
 
 export default function Today({ today }: { today: TodayState }) {
-  const { tasks, config, history, loadError, slow, saveState, update, retrySave, reload } = today;
+  const { tasks, config, streak, loadError, slow, saveState, update, retrySave, reload } = today;
   const plan = tasks?.lockedTasks ?? [];
   const doneCount = plan.filter((t) => t.isCompleted).length;
 
@@ -39,7 +38,7 @@ export default function Today({ today }: { today: TodayState }) {
         </p>
       )}
 
-      {tasks && history && <StreakCard streak={computeStreak(history)} plan={plan} />}
+      {tasks && streak && <StreakCard streak={streak} plan={plan} />}
       {config && <ClassesToday timetable={config.timetable} label={config.timetableLabel} />}
 
       {(tasks || !loadError) && (

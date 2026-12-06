@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CELLS,
   CENTER_BLOCK,
@@ -7,42 +7,37 @@ import {
   itemById,
   type Cell,
 } from "../data/matrix";
-import { completionsByItem, loadHistory } from "../lib/history";
-import { EMPTY_CONFIG, loadConfig, saveConfig, type UserConfig } from "../lib/userConfig";
-import type { SaveState } from "../types";
+import { dateKeyDaysAgo } from "../lib/dates";
+import { completionsByItem } from "../lib/history";
+import { EMPTY_CONFIG, type UserConfig } from "../lib/userConfig";
+import type { DayLog, SaveState } from "../types";
 
 type View = "focus" | "full";
 
 const TYPE_MARK: Record<string, string> = { Habit: "H", "Mini-Goal": "M", Quality: "Q" };
 
-export default function Matrix() {
-  const [config, setConfig] = useState<UserConfig | null>(null);
+const COMPLETION_DAYS = 90;
+
+interface MatrixProps {
+  config: UserConfig | null; // null while loading
+  history: DayLog[] | null;
+  loadError: boolean;
+  onSaveConfig: (config: UserConfig) => Promise<void>;
+}
+
+/** The 9x9 grid. Its data comes from useToday, so switching tabs doesn't fetch it again. */
+export default function Matrix({ config: loadedConfig, history, loadError, onSaveConfig }: MatrixProps) {
+  // When loading failed, the placeholder grid is shown; saving it is refused (see saveConfig)
+  const config = loadedConfig ?? (loadError ? EMPTY_CONFIG : null);
   const cells = config?.cells ?? null;
-  const [completions, setCompletions] = useState<Map<number, number>>(new Map());
-  const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState<View>("focus");
   const [block, setBlock] = useState(CENTER_BLOCK);
   const [selected, setSelected] = useState<Cell | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([loadConfig(), loadHistory(90).catch(() => [])])
-      .then(([loaded, history]) => {
-        if (cancelled) return;
-        setConfig(loaded);
-        setCompletions(completionsByItem(history));
-      })
-      .catch((error) => {
-        console.error("Failed to load matrix", error);
-        if (!cancelled) {
-          setLoadError(true);
-          setConfig(EMPTY_CONFIG);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const completions = useMemo(() => {
+    const since = dateKeyDaysAgo(COMPLETION_DAYS - 1);
+    return completionsByItem((history ?? []).filter((d) => d.date >= since));
+  }, [history]);
 
   const openCell = (cell: Cell) => {
     if (view === "focus" && cell.kind === "compass") {
@@ -56,9 +51,7 @@ export default function Matrix() {
 
   const saveCell = async (index: number, text: string) => {
     if (!config) return;
-    const next = { ...config, cells: config.cells.map((t, i) => (i === index ? text : t)) };
-    await saveConfig(next);
-    setConfig(next);
+    await onSaveConfig({ ...config, cells: config.cells.map((t, i) => (i === index ? text : t)) });
   };
 
   const blockDirection = block === CENTER_BLOCK ? undefined : directionById(CELLS.find((c) => c.block === block)?.directionId);
@@ -89,7 +82,7 @@ export default function Matrix() {
         </div>
       </div>
 
-      {loadError && (
+      {loadError && !loadedConfig && (
         <p className="mt-4 text-sm text-accent-soft">Couldn't reach the API. Showing the default grid, and edits won't save.</p>
       )}
 
@@ -315,7 +308,7 @@ function CellSheet({
         {completions !== null && (
           <p className="mt-3 text-sm text-bone-muted">
             Done as a daily task <span className="font-mono text-bone">{completions}</span>{" "}
-            {completions === 1 ? "time" : "times"} in the last 90 days.
+            {completions === 1 ? "time" : "times"} in the last {COMPLETION_DAYS} days.
           </p>
         )}
 

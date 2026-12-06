@@ -3,8 +3,9 @@ import { ApiError } from "../lib/api";
 import { dateKey } from "../lib/dates";
 import { loadHistory, withDay, HISTORY_DAYS } from "../lib/history";
 import { buildDailyPlan, carryOver, isCurrentPlan } from "../lib/plan";
+import { computeStreak } from "../lib/streak";
 import { loadTasks, saveTasks, type DayTasks } from "../lib/tasks";
-import { loadConfig, type UserConfig } from "../lib/userConfig";
+import { loadConfig, saveConfig, type UserConfig } from "../lib/userConfig";
 import type { DayLog, SaveState } from "../types";
 
 const SLOW_AFTER_MS = 4_000;
@@ -19,7 +20,7 @@ interface Loaded {
 }
 
 /**
- * Today's tasks, the history and the config, shared by the Today and Balance tabs.
+ * Today's tasks, the history and the config, shared by all three tabs.
  *
  * It lives above the tabs, so switching tabs never reloads tasks while a save is still on
  * its way. Every save names the day the tasks were loaded for, and the app moves on to the
@@ -149,15 +150,24 @@ export function useToday() {
     () => (loaded ? withDay(loaded.history, { date: loaded.dayKey, ...loaded.tasks }) : null),
     [loaded],
   );
+  const streak = useMemo(() => (history ? computeStreak(history) : null), [history]);
+
+  // Grid edits: saved first, then shown, so the grid never shows text that didn't save
+  const updateConfig = useCallback(async (config: UserConfig) => {
+    await saveConfig(config);
+    setLoaded((prev) => (prev ? { ...prev, config } : prev));
+  }, []);
 
   return {
     tasks: loaded?.tasks ?? null,
     config: loaded?.config ?? null,
     history,
+    streak,
     loadError,
     slow,
     saveState,
     update,
+    updateConfig,
     reload: load,
     retrySave: () => loaded && save(loaded.dayKey, loaded.tasks),
   };

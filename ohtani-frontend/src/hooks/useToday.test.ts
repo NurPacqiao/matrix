@@ -5,7 +5,7 @@ import { ApiError } from "../lib/api";
 import { loadHistory } from "../lib/history";
 import { buildDailyPlan } from "../lib/plan";
 import { loadTasks, saveTasks, type DayTasks } from "../lib/tasks";
-import { loadConfig, type UserConfig } from "../lib/userConfig";
+import { loadConfig, saveConfig, type UserConfig } from "../lib/userConfig";
 import type { DayLog } from "../types";
 import { useToday } from "./useToday";
 
@@ -21,6 +21,7 @@ vi.mock("../lib/history", async (original) => ({
 vi.mock("../lib/userConfig", async (original) => ({
   ...(await original<typeof import("../lib/userConfig")>()),
   loadConfig: vi.fn(),
+  saveConfig: vi.fn(),
 }));
 
 const NOW = new Date(2026, 10, 24, 10, 0); // Tuesday 24 Nov 2026, 10:00 local
@@ -120,6 +121,37 @@ describe("useToday", () => {
     });
     await waitFor(() => expect(result.current.saveState).toBe("saved"));
     expect(saveTasks).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves a grid edit before showing it", async () => {
+    serverHas({ lockedTasks: currentPlan(), customTasks: [] });
+    const { result } = await loadedHook();
+    vi.mocked(saveConfig).mockResolvedValueOnce(undefined);
+    const edited = { ...CONFIG, cells: ["new text"] };
+
+    await act(() => result.current.updateConfig(edited));
+
+    expect(saveConfig).toHaveBeenCalledWith(edited);
+    expect(result.current.config).toBe(edited);
+  });
+
+  it("keeps the old grid when saving an edit fails", async () => {
+    serverHas({ lockedTasks: currentPlan(), customTasks: [] });
+    const { result } = await loadedHook();
+    vi.mocked(saveConfig).mockRejectedValueOnce(new ApiError(500, "/matrix"));
+
+    await act(() => expect(result.current.updateConfig({ ...CONFIG, cells: ["lost"] })).rejects.toThrow());
+
+    expect(result.current.config).toBe(CONFIG);
+  });
+
+  it("works out the streak from the history, today included", async () => {
+    const done = currentPlan().map((t) => ({ ...t, isCompleted: true }));
+    serverHas({ lockedTasks: done, customTasks: [] }, [{ date: "2026-11-23", lockedTasks: done, customTasks: [] }]);
+
+    const { result } = await loadedHook();
+
+    expect(result.current.streak).toMatchObject({ streak: 2, todayDone: true });
   });
 
   it("shows a load error when the API can't be reached", async () => {

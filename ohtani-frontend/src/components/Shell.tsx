@@ -31,7 +31,14 @@ export default function Shell({ email, onSignOut }: { email: string | null; onSi
 
       <main className="flex-grow max-w-3xl mx-auto w-full px-4 pt-6 pb-28">
         {activeTab === "today" && <Today today={today} />}
-        {activeTab === "matrix" && <Matrix />}
+        {activeTab === "matrix" && (
+          <Matrix
+            config={today.config}
+            history={today.history}
+            loadError={today.loadError}
+            onSaveConfig={today.updateConfig}
+          />
+        )}
         {activeTab === "balance" && <Balance history={today.history} loadError={today.loadError} />}
       </main>
 
