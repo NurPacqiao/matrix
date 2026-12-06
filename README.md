@@ -17,7 +17,10 @@ owner's database row.
 ```sh
 # API (http://localhost:5255)
 cd OhtaniApi
-cp appsettings.example.json appsettings.json   # then fill it in
+cp appsettings.example.json appsettings.json   # non-secret settings
+# Secrets stay out of the repo folder, in dotnet user-secrets (Development only)
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=...;SslMode=VerifyFull"
+dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"
 dotnet run
 
 # Frontend (http://localhost:5173)
@@ -49,9 +52,16 @@ Set these as environment variables on the API host:
 
 ## Database changes
 
-Migrations are applied by hand, against whichever database `appsettings.json` points to:
+Prefer a separate Neon branch for local development, so `dotnet run` never touches
+production data.
+
+Production migrations run from GitHub: Actions → **Migrate database** → Run workflow. It needs
+the repository secret `PRODUCTION_DB_CONNECTION_STRING`. CI fails when the model has changes
+without a migration.
+
+To apply migrations to your local database by hand:
 
 ```sh
-cd OhtaniApi
-dotnet ef database update
+dotnet tool restore
+dotnet ef database update --project OhtaniApi
 ```
