@@ -8,7 +8,7 @@ export default function Stepper({ value, unit, onChange }: { value: number; unit
         aria-label={`Fewer ${unit}`}
         className="w-9 h-9 flex items-center justify-center text-bone-muted disabled:text-ink-600"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" d="M6 12h12" />
         </svg>
       </button>
@@ -18,7 +18,7 @@ export default function Stepper({ value, unit, onChange }: { value: number; unit
         aria-label={`More ${unit}`}
         className="w-9 h-9 flex items-center justify-center text-bone-muted"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" d="M12 6v12M6 12h12" />
         </svg>
       </button>

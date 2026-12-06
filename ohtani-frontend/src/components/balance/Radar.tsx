@@ -151,9 +151,19 @@ export default function Radar({ scores }: { scores: DirectionScore[] }) {
               key={s.id}
               d={`M${CX},${CY} L${p1.join(",")} A${r},${r} 0 0 1 ${p2.join(",")} Z`}
               fill="transparent"
+              role="button"
+              tabIndex={0}
+              aria-label={`${s.name}: details`}
+              className="focus:outline-none"
               onMouseEnter={() => setActive(s.id)}
               onMouseLeave={() => setActive(null)}
               onClick={() => setActive(active === s.id ? null : s.id)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault();
+                setActive(active === s.id ? null : s.id);
+              }}
+              onBlur={() => setActive(null)}
             />
           );
         })}

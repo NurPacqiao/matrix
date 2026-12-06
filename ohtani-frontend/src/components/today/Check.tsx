@@ -6,7 +6,7 @@ export default function Check({ checked }: { checked: boolean }) {
       }`}
     >
       {checked && (
-        <svg className="w-3 h-3 text-ink-950" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+        <svg className="w-3 h-3 text-ink-950" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       )}

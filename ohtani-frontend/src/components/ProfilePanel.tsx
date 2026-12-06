@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useDialog } from "../hooks/useDialog";
 import AppMark from "./AppMark";
 
 interface ProfilePanelProps {
@@ -9,12 +9,7 @@ interface ProfilePanelProps {
 }
 
 export default function ProfilePanel({ open, email, onClose, onSignOut }: ProfilePanelProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialog<HTMLElement>(open, onClose);
 
   return (
     <div className={`fixed inset-0 z-40 ${open ? "" : "pointer-events-none"}`} inert={!open}>
@@ -23,9 +18,12 @@ export default function ProfilePanel({ open, email, onClose, onSignOut }: Profil
         className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
       />
       <aside
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Profile"
-        className={`absolute inset-y-0 left-0 w-[85%] max-w-xs bg-ink-900 border-r border-ink-800 flex flex-col transition-transform duration-200 ${
+        tabIndex={-1}
+        className={`focus:outline-none absolute inset-y-0 left-0 w-[85%] max-w-xs bg-ink-900 border-r border-ink-800 flex flex-col transition-transform duration-200 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -35,7 +33,7 @@ export default function ProfilePanel({ open, email, onClose, onSignOut }: Profil
             <span className="text-lg font-semibold tracking-tight text-bone">Matrix</span>
           </span>
           <button onClick={onClose} aria-label="Close" className="text-bone-faint hover:text-bone p-1">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>

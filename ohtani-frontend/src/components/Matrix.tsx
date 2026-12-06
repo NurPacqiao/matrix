@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   CELLS,
   CENTER_BLOCK,
@@ -7,6 +7,7 @@ import {
   itemById,
   type Cell,
 } from "../data/matrix";
+import { useDialog } from "../hooks/useDialog";
 import { dateKeyDaysAgo } from "../lib/dates";
 import { completionsByItem } from "../lib/history";
 import { EMPTY_CONFIG, type UserConfig } from "../lib/userConfig";
@@ -253,12 +254,8 @@ function CellSheet({
   const item = itemById(cell.itemId);
   const editable = cell.kind === "item" || cell.kind === "core";
   const dirty = draft.trim() !== text && draft.trim().length > 0;
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useDialog<HTMLDivElement>(true, onClose);
+  const titleId = useId();
 
   const save = async () => {
     setState("saving");
@@ -275,8 +272,12 @@ function CellSheet({
     <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center">
       <div onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div
+        ref={dialogRef}
         role="dialog"
-        className="relative w-full sm:max-w-md bg-ink-900 border-t sm:border border-ink-700 rounded-t-2xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative w-full sm:max-w-md focus:outline-none bg-ink-900 border-t sm:border border-ink-700 rounded-t-2xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="mx-auto mb-4 w-10 h-1 rounded-full bg-ink-600 sm:hidden" />
         <div className="flex items-center gap-2 font-mono text-[11px] text-bone-faint">
@@ -286,7 +287,7 @@ function CellSheet({
           {item && <span>· #{String(item.id).padStart(2, "0")}</span>}
           {item && <span>· {item.type}</span>}
         </div>
-        <h2 className="mt-2 text-lg font-semibold">
+        <h2 id={titleId} className="mt-2 text-lg font-semibold">
           {cell.kind === "core" ? "Core goal" : directionTitle(cell.directionId, allCells) ?? direction?.name}
         </h2>
 

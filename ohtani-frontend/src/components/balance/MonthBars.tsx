@@ -12,8 +12,10 @@ export default function MonthBars({ months }: { months: { month: string; pomos: 
       <p className="text-[11px] text-bone-faint">Pomodoros by month</p>
       <div className="mt-2 grid grid-cols-12 gap-1.5">
         {months.map((m) => (
-          <div
+          <button
+            type="button"
             key={m.month}
+            aria-label={`${name(m.month, "long")}: ${m.pomos} Pomodoros`}
             className="flex flex-col items-center"
             onMouseEnter={() => setActive(m.month)}
             onMouseLeave={() => setActive(null)}
@@ -22,10 +24,10 @@ export default function MonthBars({ months }: { months: { month: string; pomos: 
             <span className={`h-4 font-mono text-[10px] ${active === m.month ? "text-bone" : "text-transparent"}`}>
               {m.pomos}
             </span>
-            <div className="mt-1 w-full h-16 flex flex-col justify-end">
+            <span className="mt-1 w-full h-16 flex flex-col justify-end">
               {m.pomos > 0 ? (
-                <div
-                  className="w-full rounded-t"
+                <span
+                  className="block w-full rounded-t"
                   style={{
                     height: `${(m.pomos / max) * 100}%`,
                     background: CHART.thisWeek,
@@ -33,13 +35,13 @@ export default function MonthBars({ months }: { months: { month: string; pomos: 
                   }}
                 />
               ) : (
-                <div className="w-full h-px bg-ink-600" />
+                <span className="block w-full h-px bg-ink-600" />
               )}
-            </div>
+            </span>
             <span className={`mt-1.5 text-[10px] ${active === m.month ? "text-bone" : "text-bone-faint"}`}>
               {name(m.month, "narrow")}
             </span>
-          </div>
+          </button>
         ))}
       </div>
       {active && (
