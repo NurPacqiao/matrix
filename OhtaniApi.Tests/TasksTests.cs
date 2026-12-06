@@ -149,4 +149,33 @@ public sealed class TasksTests
         var nulls = new { lockedTasks = (object?)null, customTasks = (object?)null };
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/tasks", nulls)).StatusCode);
     }
+
+    [Theory]
+    [InlineData("amount", -1)]
+    [InlineData("target", 100_001)]
+    [InlineData("matrixId", 65)]
+    [InlineData("directionId", 0)]
+    public async Task Out_of_range_numbers_are_rejected(string field, int value)
+    {
+        using var api = new ApiFactory();
+        var client = await api.SignedInClientAsync();
+        var task = new Dictionary<string, object> { ["text"] = "x", ["isCompleted"] = false, [field] = value };
+
+        var response = await client.PostAsJsonAsync("/api/tasks", new { date = "2026-11-23", lockedTasks = new[] { task }, customTasks = Array.Empty<object>() });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_real_plan_task_saves()
+    {
+        using var api = new ApiFactory();
+        var client = await api.SignedInClientAsync();
+        var task = new { text = "Read 10 pages", isCompleted = true, matrixId = 49, directionId = 7, trackId = "reading", step = 12, target = 10, amount = 25 };
+
+        var response = await client.PostAsJsonAsync("/api/tasks", new { date = "2026-11-23", lockedTasks = new[] { task }, customTasks = Array.Empty<object>() });
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal(25, (await client.GetFromJsonAsync<TasksResponse>("/api/tasks?date=2026-11-23"))!.LockedTasks.Single().Amount);
+    }
 }

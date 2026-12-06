@@ -6,5 +6,5 @@ public class User
     public string Email { get; set; } = string.Empty;
     public string GoogleId { get; set; } = string.Empty; // Google's stable account id
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public string MatrixJson { get; set; } = "[]";
+    public string MatrixJson { get; set; } = "{}"; // the client stores an object here
 }

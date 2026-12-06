@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using OhtaniApi.Contracts;
 using OhtaniApi.Data;
@@ -65,20 +66,22 @@ public sealed class DailyLogService(AppDbContext db, TimeProvider clock)
             .ToListAsync(ct);
 
         return logs.ConvertAll(log => new DayLogResponse(
-            log.Date.ToString("yyyy-MM-dd"),
+            log.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             TaskJson.Parse(log.LockedTasksJson),
             TaskJson.Parse(log.CustomTasksJson)));
     }
 
+    // One round trip instead of a read and a write. It targets the row GetAsync reads (the day's
+    // oldest), in case a database without the unique index still holds more than one.
     private async Task<bool> TryUpdateAsync(int userId, DateOnly day, string lockedJson, string customJson, CancellationToken ct)
     {
-        var log = await LogsFor(userId, day).FirstOrDefaultAsync(ct);
-        if (log is null) return false;
-
-        log.LockedTasksJson = lockedJson;
-        log.CustomTasksJson = customJson;
-        await db.SaveChangesAsync(ct);
-        return true;
+        var target = LogsFor(userId, day).Select(d => d.Id).Take(1);
+        var updated = await db.DailyLogs
+            .Where(d => target.Contains(d.Id))
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(d => d.LockedTasksJson, lockedJson)
+                .SetProperty(d => d.CustomTasksJson, customJson), ct);
+        return updated > 0;
     }
 
     // A range rather than an exact match: logs from before the migration carry a time of day

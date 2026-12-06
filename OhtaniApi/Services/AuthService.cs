@@ -50,6 +50,7 @@ public sealed class AuthService(
             && allowed.Any(email => string.Equals(email.Trim(), identity.Email, StringComparison.OrdinalIgnoreCase));
     }
 
+    // Ordered: until the UniqueLogsAndUsers migration is applied, duplicates are possible
     private Task<User?> FindUserAsync(GoogleIdentity identity, CancellationToken ct) =>
         db.Users.AsNoTracking().OrderBy(u => u.Id).FirstOrDefaultAsync(u => u.GoogleId == identity.Subject, ct);
 

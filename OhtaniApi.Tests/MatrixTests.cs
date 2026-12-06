@@ -13,7 +13,7 @@ public sealed class MatrixTests
     {
         using var api = new ApiFactory();
         var client = await api.SignedInClientAsync();
-        Assert.Equal("[]", (await client.GetFromJsonAsync<MatrixResponse>("/api/matrix"))!.MatrixJson);
+        Assert.Equal("{}", (await client.GetFromJsonAsync<MatrixResponse>("/api/matrix"))!.MatrixJson);
 
         (await client.PostAsJsonAsync("/api/matrix", new { matrixJson = Saved })).EnsureSuccessStatusCode();
 
