@@ -107,6 +107,34 @@ public sealed class TasksTests
     }
 
     [Fact]
+    public async Task History_is_compressed_when_the_client_accepts_it()
+    {
+        using var api = new ApiFactory();
+        var client = await api.SignedInClientAsync();
+        client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip");
+
+        var response = await client.GetAsync("/api/tasks/history");
+
+        response.EnsureSuccessStatusCode();
+        Assert.Contains("gzip", response.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public async Task Browsers_may_cache_the_cors_preflight()
+    {
+        using var api = new ApiFactory();
+        var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/tasks");
+        preflight.Headers.Add("Origin", "http://localhost:5173");
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+
+        var response = await api.CreateClient().SendAsync(preflight);
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Equal("7200", response.Headers.GetValues("Access-Control-Max-Age").Single());
+    }
+
+    [Fact]
     public async Task Oversized_or_null_lists_are_rejected()
     {
         using var api = new ApiFactory();

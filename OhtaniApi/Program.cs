@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -85,7 +86,19 @@ builder.Services.AddRateLimiter(limiter =>
 builder.Services.AddCors(cors => cors.AddPolicy(CorsPolicy, policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
     .WithHeaders("Authorization", "Content-Type")
-    .WithMethods("GET", "POST")));
+    .WithMethods("GET", "POST")
+    // Without this the browser asks permission (OPTIONS) before almost every request.
+    // Two hours is the most Chrome will cache.
+    .SetPreflightMaxAge(TimeSpan.FromHours(2))));
+
+// The history is repetitive JSON that grows by a day at a time; Brotli/gzip shrink it several
+// times over. Safe over HTTPS here: no response echoes request input next to a secret (BREACH).
+builder.Services.AddResponseCompression(compression =>
+{
+    compression.EnableForHttps = true;
+    compression.Providers.Add<BrotliCompressionProvider>();
+    compression.Providers.Add<GzipCompressionProvider>();
+});
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
@@ -93,6 +106,7 @@ builder.Services.AddControllers();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseResponseCompression();
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // Keep e.g. 413 for an oversized body instead of reporting a server error

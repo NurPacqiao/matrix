@@ -22,7 +22,8 @@ export class ApiError extends Error {
 }
 
 async function send<T>(path: string, init: RequestInit, token: string | null): Promise<T> {
-  const headers = new Headers({ "Content-Type": "application/json" });
+  const headers = new Headers();
+  if (init.body) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   const response = await fetch(API_BASE + path, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
