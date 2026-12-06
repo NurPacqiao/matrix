@@ -137,4 +137,26 @@ public sealed class AuthTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last);
     }
+
+    [Fact]
+    public async Task Login_rate_limit_is_per_caller()
+    {
+        using var api = new ApiFactory();
+        var client = api.CreateClient();
+
+        Task<HttpResponseMessage> LoginFrom(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginRequest { Token = "invalid" }),
+            };
+            request.Headers.Add("X-Forwarded-For", ip);
+            return client.SendAsync(request);
+        }
+
+        for (var i = 0; i < 31; i++) await LoginFrom("203.0.113.1");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await LoginFrom("203.0.113.1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginFrom("203.0.113.2")).StatusCode);
+    }
 }
