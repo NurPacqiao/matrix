@@ -7,6 +7,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- A newly published advisory should show up as a warning, not break a deploy -->
     <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- No culture-specific behaviour is needed, and the chiseled runtime image ships without ICU -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <UserSecretsId>ed3b1c0c-6c18-40f5-b03a-4fc822eb8df3</UserSecretsId>
   </PropertyGroup>
 
