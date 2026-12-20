@@ -2,10 +2,10 @@ import type { DayLog, Task } from "../types";
 import { dateKey } from "./dates";
 
 /**
- * The daily plan: 8-9 short, precise tasks on a fixed weekly schedule (no randomness).
+ * The daily plan: 7-8 short, precise tasks on a fixed weekly schedule (no randomness).
  *
  * University comes first, then the plan changes in phases (see PHASES):
- *   exams:  thesis (3+ Pomodoros, counted) + final exam practice (3 Pomodoros) every day,
+ *   exams:  thesis (3+ Pomodoros, counted) + final exam practice (3+ Pomodoros, counted) every day,
  *           plus a course on the evenings before a lab (Sun-Thu)
  *   light:  the week after the exams, about half the tasks
  *   buffer: university paperwork or a resit
@@ -14,15 +14,14 @@ import { dateKey } from "./dates";
  * On top of that, every day:
  *   Career:     Monkeytype (1 Pomodoro) + the CV, then job applications
  *   Focus:      reading
- *   Discipline: the daily clean-day standard
- *   Character:  prayers (counted) + dhikr, one task
+ *   Character:  dhikr
  *   Physique:   4 workouts a week, a stretching session on the days in between. Light at
  *               first, then a stretch-only break, then longer kettlebell sessions (see BODY_*).
  *
  * Tracks with progression (workouts, stretching) only advance after you
  * complete a step, so a skipped step comes back next time instead of being lost.
  *
- * The wording here is generic. Personal wording (course names, the daily standard, dhikr)
+ * The wording here is generic. Personal wording (course names, dhikr)
  * comes from the user's config in the database via `wording`.
  */
 
@@ -78,7 +77,14 @@ const TRACKS: Record<string, Track> = {
     step: () => "Thesis project",
   },
   // Practising the exam's test questions; the id stays "questions" because past days reference it
-  questions: { directionId: 4, matrixId: 29, pomos: 3, step: () => "Final exam: 3 Pomodoros" },
+  questions: {
+    directionId: 4,
+    matrixId: 29,
+    target: 3,
+    unit: "Pomodoros",
+    stepBy: 1,
+    step: () => "Final exam",
+  },
   // Track ids are kept short and stable because past days reference them
   wp: { directionId: 4, matrixId: 28, pomos: 2, step: () => "Course: 2 Pomodoros (Mon lab)" },
   pzsi: { directionId: 4, matrixId: 28, pomos: 2, step: () => "Course: 2 Pomodoros (Tue lab)" },
@@ -104,11 +110,11 @@ const TRACKS: Record<string, Track> = {
     step: () => "Apply to 3 jobs",
   },
 
-  // ---- Focus, discipline, character ----
+  // ---- Focus, character ----
   reading: { directionId: 7, matrixId: 49, target: 10, unit: "pages", stepBy: 5, step: () => "Read 10 pages" },
-  clean: { directionId: 6, matrixId: 41, step: () => "Clean day: no short-form video" },
-  // Replaced the plain "dhikr" tick. A new id, because an old dhikr tick says nothing about prayers.
-  prayers: { directionId: 8, matrixId: 57, target: 5, unit: "prayers", stepBy: 1, step: () => "5 prayers + dhikr" },
+  // A plain tick. Past days may also hold "prayers" (counted prayers + dhikr, still a dhikr day in the summary)
+  // and "clean" (no short-form video); neither is planned any more.
+  dhikr: { directionId: 8, matrixId: 57, step: () => "Dhikr" },
 
   // ---- Body: light home calisthenics, no bar, ~20 min with a short cool-down ----
   push: {
@@ -163,10 +169,10 @@ function tracksFor(date: Date): string[] {
   const day = date.getDay();
   const key = dateKey(date);
   const body = bodyFor(key, day);
-  const daily = ["typing", key <= CV_UNTIL ? "cv" : "jobs", "reading", "clean", "prayers"];
+  const daily = ["typing", key <= CV_UNTIL ? "cv" : "jobs", "reading", "dhikr"];
 
   if (key <= PHASES.exams) return ["thesis", "questions", ...COURSES[day], ...daily, body];
-  if (key <= PHASES.light) return ["jobs", "reading", "clean", "prayers", body];
+  if (key <= PHASES.light) return ["jobs", "reading", "dhikr", body];
   if (key <= PHASES.buffer) return ["paperwork", ...daily, body];
   return ["backend", "frontend", ...daily, body];
 }
@@ -174,9 +180,9 @@ function tracksFor(date: Date): string[] {
 // Tracks where "step N" means something (others repeat the same task)
 export const PROGRESSIVE_TRACKS = new Set(["push", "pullLegs", "stretch", "kbPush", "kbPullLegs"]);
 
-export const MAX_TASKS_PER_DAY = 9;
+export const MAX_TASKS_PER_DAY = 8;
 
-// Counted tasks (thesis Pomodoros, pages, applications, prayers): the unit and the step for the − / + buttons
+// Counted tasks (thesis and exam Pomodoros, pages, applications): the unit and the step for the − / + buttons
 export function countedTrack(trackId: string | null | undefined) {
   const track = trackId ? TRACKS[trackId] : undefined;
   return track?.unit ? { unit: track.unit, stepBy: track.stepBy ?? 1 } : undefined;
@@ -233,7 +239,8 @@ export function isCurrentPlan(tasks: Task[], date = new Date()): boolean {
 }
 
 // Old tracks whose tick still means something on the current plan
-const REPLACED_BY: Record<string, string[]> = { standard: ["reading", "clean"], exam: ["questions"] };
+// ("prayers" included the dhikr, so a finished prayers task means the dhikr is done)
+const REPLACED_BY: Record<string, string[]> = { standard: ["reading"], exam: ["questions"], prayers: ["dhikr"] };
 
 // When today's plan is rebuilt, keep what was already ticked or logged on tracks that are still there
 export function carryOver(fresh: Task[], old: Task[]): Task[] {

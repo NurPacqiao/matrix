@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DayLog, Task } from "../types";
-import { buildDailyPlan, carryOver, isCurrentPlan, MAX_TASKS_PER_DAY, PHASES } from "./plan";
+import { buildDailyPlan, carryOver, countsPomos, isCurrentPlan, MAX_TASKS_PER_DAY, PHASES } from "./plan";
 
 const monday = new Date(2026, 10, 23, 12);
 const planFor = (date: Date, history: DayLog[] = []) => buildDailyPlan(history, {}, undefined, date);
@@ -29,18 +29,18 @@ describe("buildDailyPlan", () => {
   });
 
   it.each([
-    [new Date(2026, 10, 29, 12), 9], // Sunday, exams
-    [new Date(2026, 10, 28, 12), 8], // Saturday, no course
-    [new Date(2027, 1, 5, 12), 5], // lighter week
-    [new Date(2027, 1, 15, 12), 7], // paperwork or resit
-    [new Date(2027, 1, 22, 12), 8], // building
+    [new Date(2026, 10, 29, 12), 8], // Sunday, exams
+    [new Date(2026, 10, 28, 12), 7], // Saturday, no course
+    [new Date(2027, 1, 5, 12), 4], // lighter week
+    [new Date(2027, 1, 15, 12), 6], // paperwork or resit
+    [new Date(2027, 1, 22, 12), 7], // building
   ])("plans the right number of tasks on %s", (date, size) => {
     expect(planFor(date)).toHaveLength(size);
   });
 
   it("adds up to 9 planned Pomodoros Sun-Thu and 7 Fri-Sat during the exams", () => {
     const pomos = (date: Date) =>
-      planFor(date).reduce((sum, t) => sum + (t.trackId === "thesis" ? t.target! : t.pomos ?? 0), 0);
+      planFor(date).reduce((sum, t) => sum + (countsPomos(t.trackId) ? t.target! : t.pomos ?? 0), 0);
     expect([0, 1, 2, 3, 4, 5, 6].map((i) => pomos(new Date(2026, 11, 6 + i, 12)))).toEqual([9, 9, 9, 9, 9, 7, 7]);
   });
 
@@ -74,8 +74,8 @@ describe("buildDailyPlan", () => {
   });
 
   it("uses personal wording except where the text carries the progression", () => {
-    const plan = buildDailyPlan([], { clean: "Mine", push: "Ignored", questions: "Final exam: x" }, "Exam", monday);
-    expect(byTrack(plan, "clean").text).toBe("Mine");
+    const plan = buildDailyPlan([], { dhikr: "Mine", push: "Ignored", questions: "Final exam: x" }, "Exam", monday);
+    expect(byTrack(plan, "dhikr").text).toBe("Mine");
     expect(byTrack(plan, "push").text).toMatch(/^Push:/);
     expect(byTrack(plan, "questions").text).toBe("Exam: x");
   });
@@ -89,24 +89,32 @@ describe("carryOver", () => {
     const old = planFor(afterCv).map((t) => {
       if (t.trackId === "thesis") return { ...t, amount: 2 };
       if (t.trackId === "jobs") return { ...t, amount: 5, isCompleted: true };
-      return t.trackId === "clean" ? { ...t, isCompleted: true } : t;
+      return t.trackId === "dhikr" ? { ...t, isCompleted: true } : t;
     });
     const next = rebuilt(old);
     expect(byTrack(next, "thesis")).toMatchObject({ amount: 2, isCompleted: false });
     expect(byTrack(next, "jobs")).toMatchObject({ amount: 5, isCompleted: true });
-    expect(byTrack(next, "clean").isCompleted).toBe(true);
-    expect(byTrack(next, "prayers")).toMatchObject({ amount: 0, isCompleted: false });
+    expect(byTrack(next, "dhikr").isCompleted).toBe(true);
+    expect(byTrack(next, "questions")).toMatchObject({ amount: 0, isCompleted: false });
   });
 
-  it("doesn't turn an old dhikr tick into five prayers", () => {
-    const next = rebuilt([{ text: "", isCompleted: true, trackId: "dhikr" }]);
-    expect(byTrack(next, "prayers")).toMatchObject({ amount: 0, isCompleted: false });
+  it("drops the prayers and clean-day tasks, keeping a finished prayers task as the dhikr", () => {
+    const next = rebuilt([
+      { text: "", isCompleted: true, trackId: "prayers", amount: 5, target: 5 },
+      { text: "", isCompleted: true, trackId: "clean" },
+    ]);
+    expect(next.some((t) => t.trackId === "prayers" || t.trackId === "clean")).toBe(false);
+    expect(byTrack(next, "dhikr").isCompleted).toBe(true);
+  });
+
+  it("turns this morning's exam tick into a full exam counter", () => {
+    const next = rebuilt([{ text: "", isCompleted: true, trackId: "questions", pomos: 3 }]);
+    expect(byTrack(next, "questions")).toMatchObject({ amount: 3, target: 3, isCompleted: true });
   });
 
   it("maps retired tracks to the ones that replaced them", () => {
     const next = rebuilt([{ text: "", isCompleted: true, trackId: "standard" }]);
     expect(byTrack(next, "reading")).toMatchObject({ isCompleted: true, amount: 10 });
-    expect(byTrack(next, "clean").isCompleted).toBe(true);
   });
 
   it("treats an old tick without an amount as the full target", () => {

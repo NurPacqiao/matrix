@@ -10,8 +10,18 @@ describe("taskPomos", () => {
   });
 
   it("counts fixed Pomodoros only once ticked", () => {
-    expect(taskPomos(task({ trackId: "questions", pomos: 2 }))).toBe(0);
-    expect(taskPomos(task({ trackId: "questions", pomos: 2, isCompleted: true }))).toBe(2);
+    expect(taskPomos(task({ trackId: "typing", pomos: 1 }))).toBe(0);
+    expect(taskPomos(task({ trackId: "typing", pomos: 1, isCompleted: true }))).toBe(1);
+  });
+
+  it("counts logged exam Pomodoros, and old exam ticks by their fixed Pomodoros", () => {
+    expect(taskPomos(task({ trackId: "questions", amount: 2, target: 3 }))).toBe(2);
+    expect(taskPomos(task({ trackId: "questions", pomos: 3, isCompleted: true }))).toBe(3);
+    const s = summarize([
+      [task({ trackId: "questions", directionId: 4, amount: 4, target: 3, isCompleted: true })],
+      [task({ trackId: "questions", directionId: 4, pomos: 3, text: "Egzamin: 3 Pomodoros" })],
+    ]);
+    expect(s.exam).toEqual({ done: 4, planned: 6 });
   });
 
   it("falls back to the text for old days", () => {
@@ -39,13 +49,12 @@ describe("summarize", () => {
     expect(s.plan).toEqual({ done: 3, planned: 4 });
   });
 
-  it("counts prayers one by one, and dhikr days across the old and the combined task", () => {
+  it("counts dhikr days across the dhikr task and the old combined prayers task", () => {
     const s = summarize([
       [task({ trackId: "dhikr", isCompleted: true })],
       [task({ trackId: "prayers", amount: 4, target: 5 })],
       [task({ trackId: "prayers", amount: 5, target: 5, isCompleted: true })],
     ]);
-    expect(s.prayers).toEqual({ done: 9, planned: 10 });
     expect(s.dhikr).toEqual({ done: 2, planned: 3 });
   });
 

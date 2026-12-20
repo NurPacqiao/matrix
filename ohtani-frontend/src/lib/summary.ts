@@ -6,10 +6,10 @@ import { countsPomos } from "./plan";
  * Totals for the Balance summary: Pomodoros per direction, pages, applications, and how
  * often each daily habit got done, over a rolling window of days.
  *
- * The thesis counts the Pomodoros logged on its counter, even short of the target.
+ * The thesis and the exam count the Pomodoros logged on their counters, even short of the target.
  * Days from before the plan stored Pomodoros and amounts are estimated: Pomodoros come
  * from the task text ("3 Pomodoros"), and the old combined daily standard counts as
- * 10 pages read and a clean day.
+ * 10 pages read.
  */
 
 export interface Tally {
@@ -22,13 +22,12 @@ export interface Summary {
   pomos: number;
   pomosByDirection: Map<number, number>;
   thesis: Tally; // done = Pomodoros logged, planned = the daily goals added up
+  exam: Tally; // the same, for the final exam practice
   pages: Tally; // done = pages read, planned = the targets added up
   applications: Tally;
   workouts: Tally;
   stretches: Tally;
-  clean: Tally;
-  prayers: Tally; // done = prayers logged
-  dhikr: Tally; // days; since prayers joined it, the day's combined task
+  dhikr: Tally; // days; also the old combined "prayers + dhikr" task
   plan: Tally;
 }
 
@@ -36,7 +35,6 @@ export const POMODORO_MINUTES = 20;
 
 const OLD_STANDARD_PAGES = 10;
 const DEFAULT_APPLICATIONS = 3;
-const DAILY_PRAYERS = 5;
 
 // "Thesis: 3 Pomodoros" → 3, for days from before the plan stored Pomodoros
 const pomosInText = (text: string) => Number(text.match(/(\d+)\s*Pomodoros?/i)?.[1] ?? 0);
@@ -63,12 +61,11 @@ export function summarize(tasksByDay: Task[][]): Summary {
     pomos: 0,
     pomosByDirection: new Map(),
     thesis: tally(),
+    exam: tally(),
     pages: tally(),
     applications: tally(),
     workouts: tally(),
     stretches: tally(),
-    clean: tally(),
-    prayers: tally(),
     dhikr: tally(),
     plan: tally(),
   };
@@ -86,6 +83,9 @@ export function summarize(tasksByDay: Task[][]): Summary {
         case "thesis":
           add(s.thesis, pomos, task.target ?? pomosInText(task.text));
           break;
+        case "questions":
+          add(s.exam, pomos, task.target ?? task.pomos ?? pomosInText(task.text));
+          break;
         case "reading":
           add(s.pages, logged(task, OLD_STANDARD_PAGES), task.target ?? OLD_STANDARD_PAGES);
           break;
@@ -101,19 +101,12 @@ export function summarize(tasksByDay: Task[][]): Summary {
         case "stretch":
           add(s.stretches, task.isCompleted);
           break;
-        case "clean":
-          add(s.clean, task.isCompleted);
-          break;
-        case "prayers":
-          add(s.prayers, logged(task, DAILY_PRAYERS), task.target ?? DAILY_PRAYERS);
-          add(s.dhikr, task.isCompleted);
-          break;
-        case "dhikr": // the plain tick from before prayers were counted
+        case "dhikr":
+        case "prayers": // the old combined "prayers + dhikr" task
           add(s.dhikr, task.isCompleted);
           break;
         case "standard": // the old "read 10 pages · no short-form video" task
           add(s.pages, task.isCompleted ? OLD_STANDARD_PAGES : 0, OLD_STANDARD_PAGES);
-          add(s.clean, task.isCompleted);
           break;
       }
     }

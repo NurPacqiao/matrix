@@ -36,12 +36,11 @@ export default function Summary({ byDate }: { byDate: Map<string, DayLog> }) {
 
   const rows: { label: string; tally: Tally; prev?: Tally; unit?: string }[] = [
     { label: "Thesis Pomodoros", tally: now.thesis, prev: before?.thesis },
+    { label: "Exam Pomodoros", tally: now.exam, prev: before?.exam },
     { label: "Pages read", tally: now.pages, prev: before?.pages },
     { label: "Job applications", tally: now.applications, prev: before?.applications },
     { label: "Workouts", tally: now.workouts, prev: before?.workouts },
     { label: "Stretching", tally: now.stretches, prev: before?.stretches },
-    { label: "Clean days", tally: now.clean, prev: before?.clean },
-    { label: "Prayers", tally: now.prayers, prev: before?.prayers },
     { label: "Dhikr", tally: now.dhikr, prev: before?.dhikr },
     { label: "Whole plan", tally: now.plan, prev: before?.plan, unit: "tasks" },
   ];
@@ -134,7 +133,7 @@ export default function Summary({ byDate }: { byDate: Map<string, DayLog> }) {
         </tbody>
       </table>
       <p className="mt-2 text-[11px] text-bone-faint leading-relaxed">
-        Done / planned. Thesis Pomodoros, pages, applications and prayers count what you logged on the counter;
+        Done / planned. Thesis and exam Pomodoros, pages and applications count what you logged on the counter;
         other Pomodoros count once the task is ticked.
       </p>
     </section>

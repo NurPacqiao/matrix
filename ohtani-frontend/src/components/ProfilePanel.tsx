@@ -49,9 +49,9 @@ export default function ProfilePanel({ open, email, onClose, onSignOut }: Profil
 
         <div className="px-5 py-5 space-y-4 text-sm">
           <p className="text-bone-muted leading-relaxed">
-            Each day Matrix builds an 8-9 task plan on a fixed weekly schedule. University comes first
+            Each day Matrix builds a 7-8 task plan on a fixed weekly schedule. University comes first
             until mid-February: the thesis and exam questions every day, plus the course with the next
-            lab. Then typing, job applications, reading, your daily standards, and a light workout
+            lab. Then typing, job applications, reading, dhikr, and a light workout
             or a stretch.
           </p>
           <p className="text-bone-faint text-xs leading-relaxed">

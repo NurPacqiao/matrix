@@ -73,7 +73,7 @@ export default function Today({ today }: { today: TodayState }) {
           {tasks && (
             <p className="mt-3 text-[11px] text-bone-faint leading-relaxed">
               {plan.some((t) => t.directionId === PRIORITY_DIRECTION) && "University first, every day. "}
-              Use − / + to log Pomodoros, pages, applications and prayers; going past the goal counts too.
+              Use − / + to log Pomodoros, pages and applications; going past the goal counts too.
             </p>
           )}
         </section>
